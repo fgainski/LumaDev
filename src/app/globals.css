@@ -24,7 +24,8 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .label{display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:400}
 .label::before{content:'';width:40px;height:1px;background:currentColor;opacity:.7}
 .h2{font-size:clamp(40px,6vw,88px);line-height:1;letter-spacing:-.03em;font-weight:300;margin-top:24px}
-.line{display:block;overflow:hidden;padding:.1em 0 .08em;margin:-.1em 0 -.08em}
+/* margen de abajo para las letras que bajan de la línea ("y", "p", "j") sin separar las líneas */
+.line{display:block;overflow:hidden;padding:.1em 0 .24em;margin:-.1em 0 -.24em}
 .line>span{display:block}
 
 /* aurora */
@@ -48,12 +49,14 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .loader-bar i{position:absolute;inset:0;background:var(--aurora);transform-origin:left;transform:scaleX(0)}
 
 /* cursor */
-.cursor{position:fixed;left:0;top:0;z-index:99;pointer-events:none;display:none;opacity:0;transition:opacity .4s}
+.cursor{position:fixed;left:0;top:0;z-index:101;pointer-events:none;display:none;opacity:0;transition:opacity .4s}
 .cursor-dot,.cursor-ring{position:fixed;left:0;top:0;border-radius:50%}
 .cursor-dot{width:6px;height:6px;background:var(--gold)}
 .cursor-ring{width:38px;height:38px;border:1px solid rgba(238,240,255,.45);transition:width .35s,height .35s,background .35s,border-color .35s}
 .cursor.hover .cursor-ring{width:72px;height:72px;background:rgba(129,140,248,.1);border-color:var(--gold)}
 @media (pointer:fine){.cursor{display:block}}
+/* con mouse, se usa solo el cursor propio (la clase la pone motion.ts cuando el cursor propio ya funciona) */
+html.custom-cursor,html.custom-cursor *{cursor:none!important}
 
 /* nav */
 .nav{position:fixed;top:0;left:0;right:0;z-index:50;padding:22px var(--pad);display:flex;align-items:center;justify-content:space-between;transition:background .5s,backdrop-filter .5s,border-color .5s,transform .6s cubic-bezier(.2,.8,.2,1);border-bottom:1px solid transparent}
@@ -77,6 +80,14 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .nav-links a::after{content:'';position:absolute;left:0;bottom:-4px;width:100%;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:right;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .nav-links a:hover{color:var(--ink)}
 .nav-links a:hover::after{transform:scaleX(1);transform-origin:left}
+/* selector de idioma (ES / EN) */
+.nav-end{display:flex;align-items:center;gap:20px}
+.lang{display:flex;align-items:center;font-size:12px;letter-spacing:.14em;font-weight:500}
+.lang-item{display:flex;align-items:center}
+.lang i{font-style:normal;color:rgba(238,240,255,.28);margin:0 2px}
+.lang a{position:relative;padding:6px 6px;color:var(--muted);transition:color .3s}
+.lang a:hover,.lang a[aria-current]{color:var(--ink)}
+.lang a[aria-current]::after{content:'';position:absolute;left:6px;right:6px;bottom:1px;height:1px;background:var(--gold)}
 
 /* botones */
 .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:100px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;transition:background .4s,color .4s,border-color .4s}
@@ -150,7 +161,8 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .chapter{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:var(--sec) 0;overflow:hidden;isolation:isolate}
 .chapter .floor{height:48%}
 .chapter-title{position:relative;z-index:1;text-align:center;font-size:clamp(64px,15.5vw,250px);line-height:.88;letter-spacing:-.055em;font-weight:300;text-shadow:0 0 60px rgba(129,140,248,.25)}
-.chapter-title .cl{display:block;overflow:hidden;padding-bottom:.04em}
+/* el margen de abajo deja lugar a las letras que bajan de la línea (la "g" de "Design", la "q" de "que") sin separar las líneas */
+.chapter-title .cl{display:block;overflow:hidden;padding:.06em 0 .22em;margin:-.06em 0 -.18em}
 /* capa propia por línea: así el brillo animado de "brilla." no obliga a redibujar el text-shadow de 60px en cada cuadro */
 .chapter-title .cl>span{display:inline-block;will-change:transform}
 .chapter-title em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate;text-shadow:none;padding-right:.06em}
@@ -535,6 +547,8 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 }
 @media (max-width:760px){
   .nav-links{display:none}
+  .nav-end{gap:10px}
+  .lang{font-size:11px}
   .hero-status{margin-bottom:40px;gap:12px}
   .badge{display:none}
   .orb{width:125vw;height:125vw;right:-40vw;top:14%;margin-top:0;opacity:.6}

@@ -1,32 +1,27 @@
-export default function Process() {
+import { rich } from "@/i18n/rich";
+import type { Dict } from "@/i18n";
+
+export default function Process({ t }: { t: Dict }) {
+  const pr = t.process;
   return (
     <section className="process wrap" id="proceso">
       <div className="process-head">
-        <h2 className="h2" data-reveal="">De la idea a tu proyecto,{" "}<em>en cuatro pasos.</em></h2>
-        <p className="note" data-reveal="">Un proceso claro, sin sorpresas: sabés en qué etapa está tu proyecto en todo momento.</p>
+        <h2 className="h2" data-reveal="">{rich(pr.title)}</h2>
+        <p className="note" data-reveal="">{pr.note}</p>
       </div>
       <div className="steps" id="steps">
         <span className="steps-line" aria-hidden="true"><i id="stepsLine" /></span>
         <ol>
-          <li className="step">
-            <span className="step-num">01</span>
-            <div><h3>Charla</h3><p>Nos contás tu negocio y tus objetivos, y te recomendamos lo que de verdad te sirve: marca, web, tienda, turnos o asistente. Sin tecnicismos.</p></div>
-          </li>
-          <li className="step">
-            <span className="step-num">02</span>
-            <div>
-              <h3>Diseño{" "}<span className="pill">Web sin costo</span></h3>
-              <p>Te mostramos la propuesta (cómo se va a ver tu web, cómo va a responder tu asistente o las primeras ideas de tu marca) y la aprobás antes de avanzar. El diseño inicial de la web no tiene costo; la identidad de marca se presupuesta aparte.</p>
-            </div>
-          </li>
-          <li className="step">
-            <span className="step-num">03</span>
-            <div><h3>Desarrollo</h3><p>Construimos todo: la web con sus animaciones, la tienda, la agenda o el asistente. Probamos cada detalle en el celular antes de entregarlo.</p></div>
-          </li>
-          <li className="step">
-            <span className="step-num">04</span>
-            <div><h3>Lanzamiento</h3><p>Publicamos, dejamos todo funcionando y te enseñamos a usarlo. Si querés, seguimos juntos con el plan de mantenimiento mensual.</p></div>
-          </li>
+          {pr.steps.map(([title, text], i) => (
+            <li className="step" key={title}>
+              <span className="step-num">{String(i + 1).padStart(2, "0")}</span>
+              <div>
+                {/* el paso de diseño lleva la etiqueta "Web sin costo" */}
+                <h3>{title}{i === 1 && <>{" "}<span className="pill">{pr.freePill}</span></>}</h3>
+                <p>{text}</p>
+              </div>
+            </li>
+          ))}
         </ol>
       </div>
     </section>

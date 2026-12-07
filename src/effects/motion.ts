@@ -45,7 +45,7 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
     .to('.loader-word span', {yPercent: -110, duration: .6, ease: 'power3.in', stagger: .035}, '-=.15')
     .to(loader, {clipPath: 'inset(0 0 100% 0)', duration: 1.1, ease: 'expo.inOut'}, '-=.1')
     .add(() => { loader.style.display = 'none'; if (lenis) lenis.start(); })
-    .from('.hero-title .line > span', {yPercent: 115, duration: 1.3, ease: 'expo.out', stagger: .12}, '-=.6')
+    .from('.hero-title .line > span', {yPercent: 140, duration: 1.3, ease: 'expo.out', stagger: .12}, '-=.6')
     .from(['.hero-status', '.hero-label', '.hero-sub', '.hero-ctas', '.badge', '.hero-rule', '#nav'], {y: 24, opacity: 0, duration: 1.1, ease: 'power3.out', stagger: .07}, '-=1')
     .from('#waves', {opacity: 0, duration: 2, ease: 'power2.out'}, '-=1.4')
     .fromTo(O, {reveal: 0}, {reveal: 1, duration: 2.2, ease: 'expo.out'}, '<')
@@ -53,7 +53,7 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
 
   /* ---------- capítulos: animaciones ---------- */
   document.querySelectorAll('.chapter').forEach((ch, i) => {
-    gsap.from(ch.querySelectorAll('.cl > span'), {yPercent: 110, duration: 1.4, ease: 'expo.out', stagger: .12,
+    gsap.from(ch.querySelectorAll('.cl > span'), {yPercent: 135, duration: 1.4, ease: 'expo.out', stagger: .12,
       scrollTrigger: {trigger: ch, start: 'top 62%'}});
     const b = beams.find(x => ch.contains(x.cvs));
     if (b) {
@@ -135,7 +135,7 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
     const T = cc.querySelectorAll('.ln .t'), q = x => cc.querySelectorAll(x), stat = document.getElementById('fstat');
     gsap.set(T, {clipPath: 'inset(0 100% 0 0)'});
     gsap.set(q('.pv-nav, .pv-h, .pv-btn, .pv-cards i, .pv-ok'), {opacity: 0, y: 16});
-    const tl = gsap.timeline({paused: true, onUpdate(){ const ok = tl.progress() > .97; stat.classList.toggle('ok', ok); stat.textContent = ok ? 'Online' : 'Escribiendo'; }});
+    const tl = gsap.timeline({paused: true, onUpdate(){ const ok = tl.progress() > .97; stat.classList.toggle('ok', ok); stat.textContent = ok ? stat.dataset.done : stat.dataset.writing; }});
     const type = i => { const n = T[i].textContent.length; tl.to(T[i], {clipPath: 'inset(0 0% 0 0)', duration: Math.max(.25, n * .028), ease: 'steps(' + n + ')'}); };
     const show = (sel, extra) => tl.to(q(sel), Object.assign({opacity: 1, y: 0, duration: .45, ease: 'power3.out'}, extra || {}));
     type(0); show('.pv-nav');
@@ -216,7 +216,7 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
   gsap.from('.qa', {y: 24, opacity: 0, duration: .9, ease: 'power3.out', stagger: .06, scrollTrigger: {trigger: '.faq-list', start: 'top 85%'}});
 
   /* ---------- CTA y footer ---------- */
-  gsap.from('.cta-title .line > span', {yPercent: 115, duration: 1.3, ease: 'expo.out', stagger: .12,
+  gsap.from('.cta-title .line > span', {yPercent: 140, duration: 1.3, ease: 'expo.out', stagger: .12,
     scrollTrigger: {trigger: '.cta-title', start: 'top 85%'}});
   gsap.from('.footer-word span', {yPercent: 100, duration: 1.4, ease: 'expo.out', stagger: .06,
     scrollTrigger: {trigger: '.footer-word', start: 'top 95%'}});
@@ -231,10 +231,15 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
       on(el, 'pointerleave', () => { xT(0); yT(0); });
     });
     const cur = document.getElementById('cursor'), dot = cur.querySelector('.cursor-dot'), ring = cur.querySelector('.cursor-ring');
-    const dx = gsap.quickTo(dot, 'x', {duration: .1}), dy = gsap.quickTo(dot, 'y', {duration: .1});
+    // sin la flecha de Windows, el punto marca dónde está el mouse: casi sin retraso para que sea preciso
+    const dx = gsap.quickTo(dot, 'x', {duration: .04}), dy = gsap.quickTo(dot, 'y', {duration: .04});
     const rx = gsap.quickTo(ring, 'x', {duration: .5, ease: 'power3'}), ry = gsap.quickTo(ring, 'y', {duration: .5, ease: 'power3'});
     gsap.set([dot, ring], {xPercent: -50, yPercent: -50});
     on(window, 'pointermove', e => { cur.style.opacity = 1; dx(e.clientX); dy(e.clientY); rx(e.clientX); ry(e.clientY); });
+    on(document, 'mouseleave', () => { cur.style.opacity = 0; }); // al salir de la ventana se esconde
+    // oculta la flecha del sistema (ver .custom-cursor en globals.css); solo con mouse, y se restaura al desmontar
+    document.documentElement.classList.add('custom-cursor');
+    signal.addEventListener('abort', () => document.documentElement.classList.remove('custom-cursor'), {once: true});
     document.querySelectorAll('a, button, .card, .concept').forEach(el => {
       on(el, 'pointerenter', () => cur.classList.add('hover'));
       on(el, 'pointerleave', () => cur.classList.remove('hover'));

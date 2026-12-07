@@ -1,8 +1,8 @@
-/** Texto que se ilumina palabra por palabra. Las palabras entre *asteriscos* van en cursiva con degradé. */
-const MANIFEST =
-  "Una web no es un trámite: es la primera impresión de tu marca. Por eso diseñamos cada página como una experiencia, con *movimiento,* con *intención* y con detalles que hacen que te recuerden.";
+import { rich } from "@/i18n/rich";
+import type { Dict } from "@/i18n";
 
-export default function ChapterDesign() {
+/** El manifiesto se ilumina palabra por palabra. Las palabras entre *asteriscos* van en cursiva con degradé (texto en src/i18n). */
+export default function ChapterDesign({ t }: { t: Dict }) {
   return (
     <section className="chapter" id="estudio" aria-labelledby="ch1t">
       <div className="chapter-bridge" aria-hidden="true"><i /></div>
@@ -10,16 +10,13 @@ export default function ChapterDesign() {
       <div className="beam-glow" aria-hidden="true" />
       <div className="chapter-head">
         <h2 className="chapter-title" id="ch1t">
-          <span className="cl"><span>Diseño que</span></span>
-          <span className="cl">
-            <span><em>brilla.</em></span>
-          </span>
+          {t.design.title.map((line, i) => <span className="cl" key={i}><span>{rich(line)}</span></span>)}
         </h2>
         <canvas className="beam" aria-hidden="true" />
       </div>
       <div className="wrap chapter-foot">
         <p className="chapter-manifest" id="manifest">
-          {MANIFEST.split(" ").map((w, i) => {
+          {t.design.manifest.split(" ").map((w, i) => {
             const m = w.match(/^\*(.+?)\*(.*)$/);
             return (
               <span key={i}>
@@ -28,7 +25,7 @@ export default function ChapterDesign() {
             );
           })}
         </p>
-        <a href="#servicios" className="chapter-link" data-reveal="">Ver servicios{" "}<span>→</span></a>
+        <a href="#servicios" className="chapter-link" data-reveal="">{t.design.link}{" "}<span>→</span></a>
       </div>
       {/* Datos ($0, 1, 100%, 24/7) ocultos por ahora. Para mostrarlos de nuevo, sacá este comentario.
       <div className="wrap stats">

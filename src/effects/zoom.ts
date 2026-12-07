@@ -4,7 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { zoomState } from "@/lib/bus";
 import type { Scope } from "./scope";
 
-/** Zoom a través de "TU MARCA": arma el texto y calcula el punto de entrada (el palo de la T). */
+/** Zoom a través de "TU MARCA" / "YOUR BRAND": arma el texto y calcula el punto de entrada (el palo de la primera letra). */
 export function initZoomLayout({ on, signal }: Scope) {
   let zoom = null;
   /* ---------- zoom a través de "TU MARCA" ---------- */
@@ -30,19 +30,23 @@ export function initZoomLayout({ on, signal }: Scope) {
       zM.setAttribute('x', W / 2 - (b2.x + b2.width / 2));
       zM.setAttribute('y', H / 2 - (b2.y + b2.height / 2));
       for (const a of ['font-size', 'x', 'y']) zText.setAttribute(a, zM.getAttribute(a));
-      // foco: el centro del palo de la "T"
-      // medimos el palo de la "T" dibujándola en un canvas
+      // foco: el centro del palo de la primera letra ("T" en español, "Y" en inglés).
+      // medimos el palo dibujando la letra en un canvas
       const st = zM.getStartPositionOfChar(0), x0 = st.x, base = st.y;
-      const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+      const cv = document.createElement('canvas'), ctx = cv.getContext('2d', {willReadFrequently: true});
       const font = `800 ${fs}px "Inter Tight", sans-serif`;
       ctx.font = font;
-      const m = ctx.measureText('T'), L = Math.ceil(m.actualBoundingBoxLeft) + 2, A = Math.ceil(m.actualBoundingBoxAscent);
+      const ch = (zText.textContent || 'T').trim().charAt(0) || 'T';
+      const m = ctx.measureText(ch), L = Math.ceil(m.actualBoundingBoxLeft) + 2, A = Math.ceil(m.actualBoundingBoxAscent);
       cv.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + 4; cv.height = A + 4;
-      ctx.font = font; ctx.fillStyle = '#000'; ctx.fillText('T', L, A + 2);
+      ctx.font = font; ctx.fillStyle = '#000'; ctx.fillText(ch, L, A + 2);
       const row = Math.round(A * .65) + 2, data = ctx.getImageData(0, row, cv.width, 1).data;
       let a0 = -1, a1 = -1;
       for (let x = 0; x < cv.width; x++) if (data[x * 4 + 3] > 200) { if (a0 < 0) a0 = x; a1 = x; }
-      const sl = x0 + (a0 - L), sr = x0 + (a1 - L), top = base - A * .7, bot = base - 1;
+      // hasta dónde sube el palo: en la "T" llega al travesaño (se corta al 70%); en la "Y", hasta donde se abren los brazos
+      let yTop = row;
+      if (a0 >= 0) { const col = ctx.getImageData(Math.round((a0 + a1) / 2), 0, 1, cv.height).data; while (yTop > 0 && col[(yTop - 1) * 4 + 3] > 200) yTop--; }
+      const sl = x0 + (a0 - L), sr = x0 + (a1 - L), top = Math.max(base - A * .7, base - (A + 2 - yTop) + 2), bot = base - 1;
       if (a0 >= 0) { zStem.setAttribute('x', sl + 1.5); zStem.setAttribute('width', Math.max(0, sr - sl - 3)); zStem.setAttribute('y', top); zStem.setAttribute('height', bot - top); }
       Z.fx = a0 >= 0 ? (sl + sr) / 2 : x0 + m.width / 2;
       Z.fy = base - A * .38;
@@ -64,7 +68,7 @@ export function initZoomLayout({ on, signal }: Scope) {
     // fuente de reserva (descentrado). Pedimos esa fuente explícitamente y volvemos a medir al llegar.
     const relayout = () => { if (!signal.aborted) { layoutZ(); ScrollTrigger.refresh(); } };
     if (document.fonts) {
-      document.fonts.load('800 100px "Inter Tight"', 'TU MARCA').then(relayout, relayout);
+      document.fonts.load('800 100px "Inter Tight"', zText.textContent || 'TU MARCA').then(relayout, relayout);
       on(document.fonts, 'loadingdone', () => { if (!signal.aborted) layoutZ(); });
     }
     on(window, 'resize', layoutZ);

@@ -1,4 +1,6 @@
 import type React from "react";
+import { rich } from "@/i18n/rich";
+import type { Dict } from "@/i18n";
 
 const BG2 = { fill: "var(--bg2)" } as React.CSSProperties;
 
@@ -11,20 +13,33 @@ function CardTop({ n, tag }: { n: string; tag: string }) {
   );
 }
 
-export default function Services() {
+export default function Services({ t }: { t: Dict }) {
+  const sv = t.services;
+  /** Texto de cada tarjeta (título, descripción, viñetas e "Ideal para"). */
+  const body = (i: number) => {
+    const c = sv.cards[i];
+    return (
+      <>
+        <h3>{c.title}</h3>
+        <p>{c.text}</p>
+        <ul className="bullets">{c.bullets.map((b) => <li key={b}>{b}</li>)}</ul>
+        <p className="ideal"><span>{sv.idealFor}</span>{c.ideal}</p>
+      </>
+    );
+  };
   return (
     <section className="services" id="servicios">
       <div className="services-pin">
         <div className="wrap services-head">
           <div>
-            <h2 className="h2" data-reveal="">Lo que{" "}<em>hacemos</em></h2>
-            <p className="services-sub" data-reveal="">Marca, web y herramientas que trabajan por vos.</p>
+            <h2 className="h2" data-reveal="">{rich(sv.title)}</h2>
+            <p className="services-sub" data-reveal="">{sv.sub}</p>
           </div>
-          <p className="services-note" data-reveal="">Seguí scrolleando →</p>
+          <p className="services-note" data-reveal="">{sv.note}</p>
         </div>
         <div className="h-track" id="track">
           <article className="card">
-            <CardTop n="01" tag="Marca" />
+            <CardTop n="01" tag={sv.cards[0].tag} />
             <div className="card-visual">
               <svg viewBox="0 0 360 120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
                 <circle className="sv-spin slow" cx="60" cy="60" r="44" strokeDasharray="3 7" opacity=".45" />
@@ -40,13 +55,10 @@ export default function Services() {
                 <rect className="sv-grow d1" x="190" y="98" width="104" height="5" rx="2" fill="currentColor" stroke="none" opacity=".35" />
               </svg>
             </div>
-            <h3>Identidad de marca</h3>
-            <p>Logo, colores y tipografías para que tu negocio se reconozca en todos lados: la web, las redes y el local.</p>
-            <ul className="bullets"><li>Logo y sus variantes</li><li>Paleta de colores y tipografías</li><li>Mini manual para usar tu marca bien</li></ul>
-            <p className="ideal"><span>Ideal para</span>Emprendimientos que arrancan o marcas que necesitan un cambio</p>
+            {body(0)}
           </article>
           <article className="card">
-            <CardTop n="02" tag="Web" />
+            <CardTop n="02" tag={sv.cards[1].tag} />
             <div className="card-visual">
               <svg viewBox="0 0 360 120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
                 <g className="sv-float f3" opacity=".25"><rect x="170" y="4" width="150" height="96" rx="8" /></g>
@@ -54,13 +66,10 @@ export default function Services() {
                 <g className="sv-float f1"><rect x="80" y="20" width="150" height="96" rx="8" style={BG2} /><line x1="80" y1="36" x2="230" y2="36" opacity=".4" /><rect x="94" y="48" width="80" height="8" rx="2" fill="currentColor" stroke="none" /><rect x="94" y="63" width="110" height="5" rx="2" fill="currentColor" stroke="none" opacity=".4" /><rect x="94" y="73" width="92" height="5" rx="2" fill="currentColor" stroke="none" opacity=".4" /><rect x="94" y="90" width="44" height="13" rx="6.5" /></g>
               </svg>
             </div>
-            <h3>Web a medida</h3>
-            <p>Desde una landing de impacto hasta una web completa, o el rediseño de la que ya tenés. Siempre con movimiento.</p>
-            <ul className="bullets"><li>Landing para lanzar o presentar tu negocio</li><li>Web completa con todas tus secciones</li><li>Rediseño de tu web actual</li></ul>
-            <p className="ideal"><span>Ideal para</span>Negocios que quieren una web que no se vea como todas</p>
+            {body(1)}
           </article>
           <article className="card">
-            <CardTop n="03" tag="Vender" />
+            <CardTop n="03" tag={sv.cards[2].tag} />
             <div className="card-visual">
               <svg viewBox="0 0 360 120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
                 {[14, 86, 158].map((x, i) => (
@@ -80,13 +89,10 @@ export default function Services() {
                 </g>
               </svg>
             </div>
-            <h3>Tienda online</h3>
-            <p>Vendé las 24 horas: tus productos con fotos, precios y carrito, y el cobro directo con Mercado Pago.</p>
-            <ul className="bullets"><li>Catálogo con categorías y stock</li><li>Carrito y pago con Mercado Pago</li><li>Aviso de cada venta por WhatsApp o mail</li></ul>
-            <p className="ideal"><span>Ideal para</span>Moda, comercios y marcas que venden productos</p>
+            {body(2)}
           </article>
           <article className="card">
-            <CardTop n="04" tag="Agendar" />
+            <CardTop n="04" tag={sv.cards[3].tag} />
             <div className="card-visual">
               <svg viewBox="0 0 360 120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
                 <rect x="14" y="8" width="190" height="104" rx="10" opacity=".4" />
@@ -103,13 +109,10 @@ export default function Services() {
                 <circle cx="282" cy="60" r="2.5" fill="currentColor" stroke="none" />
               </svg>
             </div>
-            <h3>Turnos y reservas</h3>
-            <p>Tus clientes reservan solos, a cualquier hora, y vos dejás de coordinar por teléfono.</p>
-            <ul className="bullets"><li>Agenda online con tus horarios</li><li>Recordatorios automáticos</li><li>Menú digital y reservas para gastronomía</li></ul>
-            <p className="ideal"><span>Ideal para</span>Salud, estética, profesionales y gastronomía</p>
+            {body(3)}
           </article>
           <article className="card">
-            <CardTop n="05" tag="IA" />
+            <CardTop n="05" tag={sv.cards[4].tag} />
             <div className="card-visual">
               <svg viewBox="0 0 360 120" fill="none" stroke="currentColor" strokeWidth="1" aria-hidden="true">
                 <path d="M180,60 L58,28" opacity=".3" />
@@ -129,15 +132,12 @@ export default function Services() {
                 <g transform="translate(302 94)"><circle r="17" style={BG2} /><circle className="sv-spin" r="6" strokeDasharray="3 2.3" /><circle r="1.8" fill="currentColor" stroke="none" /></g>
               </svg>
             </div>
-            <h3>Asistente con IA</h3>
-            <p>Responde por vos en WhatsApp y en tu web, a cualquier hora, con la información y el tono de tu negocio.</p>
-            <ul className="bullets"><li>Preguntas frecuentes, precios y horarios</li><li>Toma pedidos y turnos</li><li>Te pasa la charla cuando hace falta una persona</li></ul>
-            <p className="ideal"><span>Ideal para</span>Negocios que reciben muchas consultas repetidas</p>
+            {body(4)}
           </article>
         </div>
         <div className="wrap services-extra">
           <span className="se-plus" aria-hidden="true">+</span>
-          <p><b>Mantenimiento mensual</b>Vos te ocupás de tu negocio y nosotros de que todo siga funcionando: cambios cuando los necesites, copias de seguridad y soporte directo por WhatsApp.</p>
+          <p><b>{sv.extraTitle}</b>{sv.extraText}</p>
         </div>
       </div>
     </section>

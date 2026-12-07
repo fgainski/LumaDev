@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { FAQ } from "@/lib/content";
+import { rich } from "@/i18n/rich";
+import type { Dict } from "@/i18n";
 
-export default function Faq() {
+export default function Faq({ t }: { t: Dict["faq"] }) {
   const [open, setOpen] = useState<number | null>(null);
 
   const toggle = (i: number) => {
@@ -17,13 +18,11 @@ export default function Faq() {
     <section className="faq wrap" id="faq">
       <div className="faq-grid">
         <div className="faq-head">
-          <h2 className="h2" data-reveal="">
-            Lo que <em>siempre</em> nos preguntan.
-          </h2>
-          <p className="note" data-reveal="">¿Tenés otra duda? Escribinos y te respondemos.</p>
+          <h2 className="h2" data-reveal="">{rich(t.title)}</h2>
+          <p className="note" data-reveal="">{t.note}</p>
         </div>
         <div className="faq-list">
-          {FAQ.map((item, i) => (
+          {t.items.map((item, i) => (
             <div className={"qa" + (open === i ? " open" : "")} key={item.q}>
               <button className="q" aria-expanded={open === i} aria-controls={`a${i}`} onClick={() => toggle(i)}>
                 {item.q}

@@ -1,31 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { WA_LINK } from "@/lib/config";
+import { waLink } from "@/lib/config";
 import { slug } from "@/lib/tryBrand";
 import { TB_EVENT, zoomState, scrollToTarget, type TryBrandDetail } from "@/lib/bus";
+import { fill, type Dict } from "@/i18n";
 
-/** Lo que dice Luma al llegar a cada sección (una sola vez por sección). */
-const MSG: Record<string, string> = {
-  hero: "¡Hola! Soy Luma. Te acompaño mientras recorrés la página.",
-  estudio: "Webs con movimiento, pensadas para que tu marca se note.",
-  servicios: "Marca, web, tienda, turnos y hasta un asistente con IA para tu WhatsApp. ¿Cuál te sirve?",
-  conceptos: "Seguí bajando: cada web de ejemplo se recorre sola.",
-  proba: "Escribí el nombre de tu negocio y mirá cómo quedaría.",
-  proceso: "Dato: el diseño inicial de tu web es sin costo. Lo ves antes de decidir.",
-  faq: "¿Te quedó alguna duda? Tocame y hablamos.",
-  contacto: "¡Te esperamos! Escribinos cuando quieras.",
-};
+/** Secciones donde Luma comenta algo al llegar (una sola vez por sección). Los textos están en src/i18n. */
 const SECTIONS: [string, string][] = [
   [".hero", "hero"], ["#estudio", "estudio"], ["#servicios", "servicios"], ["#conceptos", "conceptos"],
   ["#proba", "proba"], ["#proceso", "proceso"], ["#faq", "faq"], ["#contacto", "contacto"],
 ];
-/** Reacciones en "Probá tu marca". */
-const R = {
-  rubro: { gastro: "Mmm… ya me dio hambre.", moda: "Con ese estilo, la colección se vende sola.", salud: "Turnos online: menos llamadas, más tiempo para vos.", prof: "Clara y confiable, como tiene que ser.", inmo: "Una buena foto vende la casa. Y una buena web, también.", comercio: "WhatsApp a un toque: así se vende hoy." } as Record<string, string>,
-  color: { ambar: "Ámbar: cálido, como una buena birra.", coral: "Coral: fresco y con mucha energía.", bosque: "Verde bosque: natural y confiable.", oceano: "Océano, mi favorito. Es el color de LumaDev.", lavanda: "Lavanda: suave y distinto a todo.", grafito: "Grafito: minimal y elegante." } as Record<string, string>,
-  estilo: { moderno: "Moderno: limpio y directo al grano.", elegante: "Elegante, con serif y todo. Qué fino.", audaz: "¡Audaz! Esto no pasa desapercibido." } as Record<string, string>,
-};
 const rnd = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const sm = (a: number, b: number, x: number) => {
   const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -33,7 +18,7 @@ const sm = (a: number, b: number, x: number) => {
 };
 
 /** Luma: el bot que acompaña al visitante mientras scrollea. */
-export default function Luma() {
+export default function Luma({ t, tb, waText }: { t: Dict["luma"]; tb: Dict["tryBrand"]; waText: string }) {
   const [open, setOpen] = useState(false);
   const openRef = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -88,7 +73,7 @@ export default function Luma() {
         const k = (e.target as HTMLElement).dataset.luma!;
         if (seen.has(k)) return;
         seen.add(k);
-        say(MSG[k]);
+        say(t.sections[k]);
       }),
       { rootMargin: "-40% 0px -40% 0px" },
     );
@@ -107,19 +92,19 @@ export default function Luma() {
         nameT = window.setTimeout(() => {
           const n = st.name.trim();
           if (!n) return;
-          say(rnd([`“${n}”… me gusta cómo suena.`, `Ya me imagino el cartel de ${n}.`, `${slug(n)}.com.ar… ¿ya lo registraste?`, `${n} tiene pinta de marca grande.`]), 4200);
+          say(fill(rnd(t.name), { name: n, domain: slug(n, tb.slugFallback) + tb.domain }), 4200);
           hop();
         }, 1100);
         return;
       }
       clearTimeout(nameT);
-      let t: string | undefined;
-      if (cause === "rubro") t = R.rubro[st.rubro];
-      else if (cause === "color") t = R.color[st.color];
-      else if (cause === "estilo") t = R.estilo[st.estilo];
-      else if (cause === "shuffle") t = rnd(["¡Sorpresa! ¿Qué te parece esta?", "Tiré los dados. ¿Te sirve?", "Esta me gusta. ¿Otra?"]);
-      else if (cause === "wa") t = "¡Genial! Te espero del otro lado.";
-      if (t) { say(t, 4200); hop(); }
+      let msg: string | undefined;
+      if (cause === "rubro") msg = t.rubro[st.rubro];
+      else if (cause === "color") msg = t.color[st.color];
+      else if (cause === "estilo") msg = t.estilo[st.estilo];
+      else if (cause === "shuffle") msg = rnd(t.shuffle);
+      else if (cause === "wa") msg = t.wa;
+      if (msg) { say(msg, 4200); hop(); }
     }, { signal });
 
     // ---- si te quedás quieto un rato ----
@@ -131,7 +116,7 @@ export default function Luma() {
         if (!isOn() || openRef.current) return resetIdle();
         idleDone = true;
         hop();
-        say(scrollY < innerHeight ? "¿Seguís ahí? Bajá, que lo mejor está más abajo." : "¿Seguís ahí? Si querés, tocame y te llevo a donde quieras.", 5600);
+        say(scrollY < innerHeight ? t.idleTop : t.idle, 5600);
       }, 15000);
     };
     (["scroll", "pointermove", "keydown", "touchstart"] as const).forEach((e) => addEventListener(e, resetIdle, { passive: true, signal }));
@@ -141,7 +126,7 @@ export default function Luma() {
     later(() => {
       L.classList.add("on");
       seen.add("hero");
-      later(() => say(MSG.hero, 5600), 700);
+      later(() => say(t.sections.hero, 5600), 700);
     }, 3400);
 
     // ---- vuelo: se queda atrás al scrollear rápido y después te alcanza ----
@@ -169,7 +154,7 @@ export default function Luma() {
     let raf = 0;
     const fly = (now: number) => {
       raf = requestAnimationFrame(fly);
-      const t = (now - t0) / 1000, sy = scrollY, d = sy - last;
+      const secs = (now - t0) / 1000, sy = scrollY, d = sy - last;
       last = sy;
       vel += (d - vel) * 0.18;
       if (reduce) { L.style.transform = `translate3d(0,${baseY()}px,0)`; return; }
@@ -178,11 +163,11 @@ export default function Luma() {
       const target = baseY() - drift;
       y += (target - y) * 0.06;
       tilt += (Math.max(-22, Math.min(22, vel * 0.9)) - tilt) * 0.1;
-      const bob = Math.sin(t * 2.1) * 7, sway = Math.sin(t * 0.9) * 6;
+      const bob = Math.sin(secs * 2.1) * 7, sway = Math.sin(secs * 0.9) * 6;
       // durante el zoom de "TU MARCA" entra en remolino a la letra
       const zp = zoomState.p;
       const k = zp < 0.75 ? sm(0.03, 0.66, zp) : 1 - sm(0.84, 0.99, zp);
-      if (zp > 0.005 && zp < 0.5 && !zoomSaid) { zoomSaid = true; say("¡Agarrate, que entramos!", 2400); }
+      if (zp > 0.005 && zp < 0.5 && !zoomSaid) { zoomSaid = true; say(t.zoom, 2400); }
       if (zp < 0.01) zoomSaid = false;
       let dx = 0, dy = 0, spin = 0, sc = 1;
       if (k > 0) {
@@ -232,6 +217,8 @@ export default function Luma() {
       [typeT, hideT, nameT, idleT].forEach((id) => { clearTimeout(id); clearInterval(id); });
       timers.forEach((id) => clearTimeout(id));
     };
+    // los textos llegan por props y no cambian mientras la página está abierta
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggle = () => {
@@ -244,19 +231,19 @@ export default function Luma() {
     <div className="luma" id="luma" ref={rootRef}>
       <div className="luma-bubble" ref={bubbleRef} role="status" aria-live="polite" />
       <div className="luma-menu" id="lumaMenu" hidden={!open}>
-        <p>¿En qué te ayudo?</p>
-        <a className="luma-wa-link" href={WA_LINK} target="_blank" rel="noopener" onClick={close}>
-          Escribinos por WhatsApp <span>↗</span>
+        <p>{t.menuTitle}</p>
+        <a className="luma-wa-link" href={waLink(waText)} target="_blank" rel="noopener" onClick={close}>
+          {t.menuWa} <span>↗</span>
         </a>
-        <a href="#proba" onClick={close}>Probá tu marca <span>→</span></a>
-        <a href="#conceptos" onClick={close}>Ver webs de ejemplo <span>→</span></a>
+        <a href="#proba" onClick={close}>{t.menuTry} <span>→</span></a>
+        <a href="#conceptos" onClick={close}>{t.menuConcepts} <span>→</span></a>
         <button type="button" onClick={() => { close(); scrollToTarget(0); }}>
-          Volver arriba <span>↑</span>
+          {t.menuTop} <span>↑</span>
         </button>
       </div>
       <button
         type="button" className="luma-bot" ref={botRef} onClick={toggle}
-        aria-label="Luma, el asistente de LumaDev. Abrir menú" aria-expanded={open} aria-controls="lumaMenu"
+        aria-label={t.botLabel} aria-expanded={open} aria-controls="lumaMenu"
       >
         <svg viewBox="0 0 80 100" aria-hidden="true">
             <defs>
