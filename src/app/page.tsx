@@ -5,7 +5,6 @@ import Cursor from "@/components/sections/Cursor";
 import Luma from "@/components/interactive/Luma";
 import Nav from "@/components/sections/Nav";
 import Hero from "@/components/sections/Hero";
-import Marquee from "@/components/sections/Marquee";
 import ChapterDesign from "@/components/sections/ChapterDesign";
 import Services from "@/components/sections/Services";
 import Zoom from "@/components/sections/Zoom";
@@ -31,7 +30,6 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
-        <Marquee />
         <ChapterDesign />
         <SectionRule n="01" name="Servicios" side="Lo que hacemos" />
         <Services />

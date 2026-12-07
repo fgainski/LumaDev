@@ -2,8 +2,8 @@
 
 export const FAQ: { q: string; a: string }[] = [
   {
-    q: "¿Cuánto tarda en estar lista mi web?",
-    a: "Depende del tipo de web y de lo que necesites. En la primera charla vemos el alcance y te pasamos un plazo estimado para tu proyecto antes de empezar.",
+    q: "¿Cuánto tarda en estar listo mi proyecto?",
+    a: "Depende de lo que necesites: no lleva el mismo tiempo una landing que una tienda online o una marca completa. En la primera charla vemos el alcance y te pasamos un plazo estimado antes de empezar.",
   },
   {
     q: "¿Cuánto cuesta?",
@@ -12,6 +12,18 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: "¿Qué necesito tener para empezar?",
     a: "Solo tu idea. Si ya tenés logo, textos o fotos, mejor; si no, te ayudamos a armarlos.",
+  },
+  {
+    q: "¿También hacen el logo y la identidad de marca?",
+    a: "Sí. Si todavía no tenés marca o querés renovarla, diseñamos el logo, los colores y las tipografías. Lo podés pedir solo o junto con la web, y en ese caso la web se diseña con tu nueva identidad desde el principio. Como el diseño de la marca es el trabajo en sí, se presupuesta desde el arranque.",
+  },
+  {
+    q: "¿Puedo vender y cobrar desde mi web?",
+    a: "Sí. Armamos tu tienda online con catálogo, carrito y cobro con Mercado Pago, y te llega un aviso con cada venta. Si tu negocio trabaja con turnos o reservas, también podemos sumar una agenda online para que tus clientes reserven solos.",
+  },
+  {
+    q: "¿Cómo funciona el asistente con IA?",
+    a: "Lo cargamos con la información de tu negocio (productos, precios, horarios y preguntas frecuentes) y responde en WhatsApp y en tu web a cualquier hora. Si una consulta necesita una persona, te la deriva. Antes de activarlo revisás cómo responde, y el costo mensual según el volumen de mensajes queda detallado en el presupuesto.",
   },
   {
     q: "¿Puedo pedir cambios después de publicada?",
@@ -23,7 +35,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "¿Qué pasa si no me gusta el diseño?",
-    a: "El diseño se aprueba antes de programar. Si algo no te convence, lo ajustamos; la propuesta inicial no tiene costo.",
+    a: "El diseño se aprueba antes de avanzar. Si algo no te convence, lo ajustamos. En las webs, la propuesta inicial no tiene costo; la identidad de marca se presupuesta aparte desde el inicio.",
   },
   {
     q: "¿Se encargan del dominio y el hosting?",

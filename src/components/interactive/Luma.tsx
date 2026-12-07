@@ -9,10 +9,10 @@ import { TB_EVENT, zoomState, scrollToTarget, type TryBrandDetail } from "@/lib/
 const MSG: Record<string, string> = {
   hero: "¡Hola! Soy Luma. Te acompaño mientras recorrés la página.",
   estudio: "Webs con movimiento, pensadas para que tu marca se note.",
-  servicios: "Estos son nuestros servicios. ¿Cuál te sirve más?",
+  servicios: "Marca, web, tienda, turnos y hasta un asistente con IA para tu WhatsApp. ¿Cuál te sirve?",
   conceptos: "Seguí bajando: cada web de ejemplo se recorre sola.",
   proba: "Escribí el nombre de tu negocio y mirá cómo quedaría.",
-  proceso: "Dato: el diseño es sin costo. Lo ves antes de decidir.",
+  proceso: "Dato: el diseño inicial de tu web es sin costo. Lo ves antes de decidir.",
   faq: "¿Te quedó alguna duda? Tocame y hablamos.",
   contacto: "¡Te esperamos! Escribinos cuando quieras.",
 };
@@ -146,10 +146,26 @@ export default function Luma() {
 
     // ---- vuelo: se queda atrás al scrollear rápido y después te alcanza ----
     let zoomSaid = false;
-    let y = innerHeight * 1.2, vel = 0, tilt = 0, last = scrollY, mx = innerWidth / 2, my = innerHeight / 2;
+    // en celular vive arriba a la derecha, debajo del menú; en computadora, a media altura
+    const isMobile = () => innerWidth < 761;
+    let navH = 88;
+    let y = isMobile() ? -120 : innerHeight * 1.2, vel = 0, tilt = 0, last = scrollY, mx = innerWidth / 2, my = innerHeight / 2;
     const t0 = performance.now();
-    const baseY = () => (innerWidth < 761 ? innerHeight - 120 : innerHeight * 0.36);
+    const baseY = () => (isMobile() ? navH + 34 : innerHeight * 0.36);
     addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { passive: true, signal });
+    // Medidas sin transformar, tomadas solo al redimensionar: leerlas en cada cuadro (justo después de
+    // escribir el transform) obligaba al navegador a recalcular estilos y layout en cada cuadro.
+    let lw = 0, lh = 0, eyeX0 = 0, eyeY0 = 0;
+    const measure = () => {
+      lw = L.offsetWidth; lh = L.offsetHeight;
+      navH = (document.querySelector(".nav") as HTMLElement | null)?.offsetHeight || 88;
+      eyeX0 = L.offsetLeft + bot.offsetLeft + bot.offsetWidth / 2;
+      eyeY0 = L.offsetTop + bot.offsetTop + bot.offsetHeight * 0.45;
+    };
+    measure();
+    addEventListener("resize", measure, { signal });
+    later(measure, 3500); // ya visible y con las fuentes cargadas
+    let ex = 0, ey = 0, eyesCss = "", flameCss = "";
     let raf = 0;
     const fly = (now: number) => {
       raf = requestAnimationFrame(fly);
@@ -157,7 +173,9 @@ export default function Luma() {
       last = sy;
       vel += (d - vel) * 0.18;
       if (reduce) { L.style.transform = `translate3d(0,${baseY()}px,0)`; return; }
-      const target = baseY() - Math.max(-160, Math.min(160, vel * 3.2));
+      // en celular se mueve poco hacia arriba para no meterse debajo del menú
+      const drift = isMobile() ? Math.max(-70, Math.min(18, vel * 3.2)) : Math.max(-160, Math.min(160, vel * 3.2));
+      const target = baseY() - drift;
       y += (target - y) * 0.06;
       tilt += (Math.max(-22, Math.min(22, vel * 0.9)) - tilt) * 0.1;
       const bob = Math.sin(t * 2.1) * 7, sway = Math.sin(t * 0.9) * 6;
@@ -168,7 +186,7 @@ export default function Luma() {
       if (zp < 0.01) zoomSaid = false;
       let dx = 0, dy = 0, spin = 0, sc = 1;
       if (k > 0) {
-        const w = L.offsetWidth, h = L.offsetHeight;
+        const w = lw, h = lh;
         const hx = innerWidth - 30 - w / 2 + sway, hy = y + bob + h / 2;
         const cx = innerWidth / 2, cy = innerHeight / 2;
         const R0 = Math.hypot(hx - cx, hy - cy), a0 = Math.atan2(hy - cy, hx - cx);
@@ -179,13 +197,20 @@ export default function Luma() {
         spin = ek * 480;
         sc = 1 - sm(0.45, 0.96, k) * 0.97;
       }
-      L.style.transform = `translate3d(${sway + dx}px,${y + bob + dy}px,0) rotate(${tilt + spin}deg) scale(${sc})`;
+      const tx = sway + dx, ty = y + bob + dy;
+      L.style.transform = `translate3d(${tx}px,${ty}px,0) rotate(${tilt + spin}deg) scale(${sc})`;
       if (k > 0.3) bubble.classList.remove("show");
-      flame.style.transform = `scaleY(${1 + Math.min(1.6, Math.abs(vel) / 14)})`;
-      // ojos que miran al cursor
-      const r = bot.getBoundingClientRect(), ex = r.left + r.width / 2, ey = r.top + r.height * 0.45;
-      const a = Math.atan2(my - ey, mx - ex), dist = Math.min(1, Math.hypot(mx - ex, my - ey) / 300);
-      eyes.style.transform = `translate(${Math.cos(a) * 3.2 * dist}px,${Math.sin(a) * 2.6 * dist}px)`;
+      // solo se escribe si cambió: cada escritura obliga a recalcular estilos
+      const fc = `scaleY(${(1 + Math.min(1.6, Math.abs(vel) / 14)).toFixed(3)})`;
+      if (fc !== flameCss) flame.style.transform = flameCss = fc;
+      // ojos que miran al cursor. El suavizado lo hace este loop: con una transición CSS,
+      // cada cuadro cancelaba la anterior y creaba otra.
+      const cx = eyeX0 + tx, cy = eyeY0 + ty;
+      const a = Math.atan2(my - cy, mx - cx), dist = Math.min(1, Math.hypot(mx - cx, my - cy) / 300);
+      ex += (Math.cos(a) * 3.2 * dist - ex) * 0.15;
+      ey += (Math.sin(a) * 2.6 * dist - ey) * 0.15;
+      const ec = `translate(${ex.toFixed(2)}px,${ey.toFixed(2)}px)`;
+      if (ec !== eyesCss) eyes.style.transform = eyesCss = ec;
     };
     raf = requestAnimationFrame(fly);
 

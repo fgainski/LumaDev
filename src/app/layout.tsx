@@ -14,13 +14,13 @@ import "./globals.css";
 import { SITE_URL } from "@/lib/config";
 
 const title = "LumaDev — Hacé realidad tu marca";
-const description = "Webs con movimiento para emprendimientos y pymes que no quieren verse como todas.";
+const description = "Marca, webs con movimiento y herramientas que trabajan por vos, para emprendimientos y pymes que no quieren verse como todas.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title,
   description:
-    "LumaDev: diseño y desarrollo de webs animadas para emprendimientos y pymes. Landings, webs completas, rediseños, integraciones y mantenimiento.",
+    "LumaDev: identidad de marca, webs animadas, tiendas online, turnos y asistentes con IA para emprendimientos y pymes. Landings, webs completas, rediseños y mantenimiento.",
   openGraph: {
     title,
     description,

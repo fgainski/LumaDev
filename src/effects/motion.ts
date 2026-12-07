@@ -77,9 +77,7 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
       scrollTrigger: {trigger: '.manifest', start: 'top 85%', end: 'bottom 45%', scrub: 1}});
   }
 
-  /* ---------- la aurora cambia de tono al scrollear ---------- */
-  gsap.to('.aurora', {filter: 'hue-rotate(-25deg)', ease: 'none',
-    scrollTrigger: {trigger: document.documentElement, start: 'top top', end: 'bottom bottom', scrub: true}});
+  /* la aurora cambia de tono al scrollear: lo hace effects/aurora.ts */
 
   /* ---------- hero al scrollear ---------- */
   gsap.to('.hero-title', {yPercent: -18, opacity: .15, ease: 'none',
@@ -89,17 +87,21 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
   gsap.to('#waves', {yPercent: 20, ease: 'none',
     scrollTrigger: {trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true}});
 
+  /* ---------- transición hero → capítulo ---------- */
+  // el contenido del hero se disuelve en vez de cortarse contra el borde (.hero-content no lo toca la intro)
+  gsap.fromTo('.hero-content', {opacity: 1}, {opacity: 0, ease: 'none', immediateRender: false,
+    scrollTrigger: {trigger: '.hero', start: '30% top', end: '80% top', scrub: true}});
+  gsap.fromTo('.hero-rule', {opacity: 1}, {opacity: 0, ease: 'none', immediateRender: false,
+    scrollTrigger: {trigger: '.hero', start: 'bottom 95%', end: 'bottom 55%', scrub: true}});
+  // línea que baja desde "Scrolleá para explorar" hasta "Diseño que brilla"
+  gsap.fromTo('.chapter-bridge i', {scaleY: 0}, {scaleY: 1, ease: 'none',
+    scrollTrigger: {trigger: '#estudio', start: 'top 92%', end: 'top 25%', scrub: true}});
+
   /* ---------- brillo que sigue al mouse ---------- */
   const glow = document.getElementById('glow');
   const gx = gsap.quickTo(glow, 'x', {duration: 1.2, ease: 'power3'}), gy = gsap.quickTo(glow, 'y', {duration: 1.2, ease: 'power3'});
   gsap.set(glow, {x: innerWidth * .6, y: innerHeight * .4});
   on(hero, 'pointermove', e => { const r = hero.getBoundingClientRect(); gx(e.clientX - r.left); gy(e.clientY - r.top); });
-
-  /* ---------- marquee con velocidad de scroll ---------- */
-  const mq = gsap.to('#mq', {xPercent: -50, repeat: -1, duration: 30, ease: 'none'});
-  let boost = 0;
-  if (lenis) lenis.on('scroll', ({velocity}) => { boost = Math.min(Math.abs(velocity) / 6, 5); });
-  tick(() => { boost *= .93; mq.timeScale(1 + boost); });
 
   /* ---------- revelados genéricos ---------- */
   gsap.utils.toArray('[data-reveal]').forEach(el => {
@@ -155,11 +157,21 @@ export function initMotion({ on, raf, IO, every, after, reduce, fine, signal }: 
   /* ---------- zoom: animación ---------- */
   if (zoom) {
     const {Z, drawZ, zSec, zScene, zHint} = zoom;
-    const zTl = gsap.timeline({defaults: {ease: 'none'}});
-    zTl.to(Z, {p: 1, duration: 1, onUpdate: drawZ}, 0)
-       .to(zHint, {opacity: 0, y: 20, duration: .15}, 0)
-       .to([zScene, zSec.querySelector('.zoom-svg')], {opacity: 0, duration: .18}, .82);
-    ScrollTrigger.create({trigger: zSec, start: 'top top', end: '+=170%', pin: true, scrub: 1, animation: zTl, refreshPriority: 2});
+    // En celular, "TU MARCA" se queda quieta y completa un tramo antes de empezar el zoom:
+    // con el scroll táctil el zoom arrancaba enseguida y la palabra se veía cortada.
+    // Va dentro de matchMedia para que se rearme si cambia el ancho de la pantalla (girar el celular,
+    // achicar la ventana): si no, quedaba armado para el ancho con el que cargó la página.
+    const buildZoom = (hold: number) => {
+      Z.p = 0; drawZ();
+      const zTl = gsap.timeline({defaults: {ease: 'none'}});
+      zTl.to(Z, {p: 1, duration: 1, onUpdate: drawZ}, hold)
+         .to(zHint, {opacity: 0, y: 20, duration: .15}, hold)
+         .to([zScene, zSec.querySelector('.zoom-svg')], {opacity: 0, duration: .18}, hold + .82);
+      ScrollTrigger.create({trigger: zSec, start: 'top top', end: `+=${Math.round(170 * (1 + hold))}%`, pin: true, scrub: 1, animation: zTl, refreshPriority: 2});
+      return () => { Z.p = 0; drawZ(); };
+    };
+    mm.add('(max-width: 899px)', () => buildZoom(.2));
+    mm.add('(min-width: 900px)', () => buildZoom(0));
   }
 
   /* ---------- reglas de sección ---------- */

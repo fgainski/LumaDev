@@ -10,6 +10,26 @@ export type OrbState = { reveal: number; ready: boolean };
 export type Beam = { p: number; vis: boolean; cvs: HTMLCanvasElement };
 
 const renderers = [];
+// Tope de cuadros para las escenas 3D: en pantallas de 120/144 Hz se redibujaban 144 veces por segundo
+// y, sumadas, no entraban en los ~7 ms por cuadro. Con 12.5 ms entre dibujos quedan en ~60-72 fps
+// (en una pantalla de 60 Hz no cambia nada). Medido en Firefox: orbe + prisma restaban ~40 fps.
+const MIN_FRAME_MS = 12.5;
+
+// Reparto de cuadros: con el tope de arriba, orbe y prisma caían siempre en el mismo cuadro (uno cargado
+// con los dos y el siguiente vacío). En pantallas rápidas se alternan: si otra escena ya dibujó en este
+// cuadro, se espera al siguiente (salvo que ya venga atrasada). En 60 Hz no cambia nada.
+// Todos los callbacks de requestAnimationFrame de un mismo cuadro reciben el mismo `t`.
+const sched = { lastT: 0, dt: 16.7, drewAt: -1 };
+export function canDraw(t: number, last: number) {
+  if (t !== sched.lastT) {
+    if (sched.lastT) sched.dt += (Math.min(50, t - sched.lastT) - sched.dt) * 0.1;
+    sched.lastT = t;
+  }
+  if (t - last < MIN_FRAME_MS) return false;
+  if (sched.dt < 10 && sched.drewAt === t && t - last < MIN_FRAME_MS * 2) return false;
+  sched.drewAt = t;
+  return true;
+}
 const track = (r) => { r.outputColorSpace = THREE.LinearSRGBColorSpace; renderers.push(r); return r; };
 
 /** Esfera de partículas del hero. */
@@ -22,20 +42,21 @@ export function initOrb({ on, raf, IO, reduce, fine, signal }: Scope): OrbState 
     let renderer;
     try { renderer = track(new THREE.WebGLRenderer({canvas: cvs, alpha: true, antialias: true})); } catch (e) { cvs.style.display = 'none'; return; }
     const small = innerWidth < 760;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
+    // 1.5 alcanza para que se vea nítido; a 2x el canvas (hasta 900px) eran ~3,2M píxeles por cuadro con MSAA.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     const scene = new THREE.Scene();
     const cam = new THREE.PerspectiveCamera(35, 1, .1, 100); cam.position.z = 7.4;
     const group = new THREE.Group(); scene.add(group);
     const GOLD = 0xA5B4FC;
 
-    const N = small ? 2400 : 4200, base = new Float32Array(N * 3), pos = new Float32Array(N * 3);
+    const N = small ? 2400 : 4200, base = new Float32Array(N * 3);
     const ga = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < N; i++) {
       const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = ga * i;
       base[i*3] = Math.cos(th) * r; base[i*3+1] = y; base[i*3+2] = Math.sin(th) * r;
     }
-    pos.set(base);
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    // Las posiciones no cambian: la deformación (ondas + bulto del mouse) se calcula en la GPU (ver onBeforeCompile).
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(base, 3));
     const col = new Float32Array(N * 3), cA = new THREE.Color(0x38BDF8), cB = new THREE.Color(0x818CF8), cC = new THREE.Color(0x2DD4BF), tmp = new THREE.Color();
     for (let i = 0; i < N; i++) {
       const t = (base[i*3+1] + 1) / 2 + base[i*3] * .15;
@@ -44,7 +65,22 @@ export function initOrb({ on, raf, IO, reduce, fine, signal }: Scope): OrbState 
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const pMat = new THREE.PointsMaterial({vertexColors: true, size: .022, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false});
-    const pts = new THREE.Points(geo, pMat); pts.scale.setScalar(1.22); group.add(pts);
+    // Antes se recalculaban los N puntos en JS y se volvía a subir el buffer en cada cuadro.
+    // Ahora es la misma fórmula, pero en el vertex shader.
+    const hitS = new THREE.Vector3(0, 0, 1);
+    const U = {uTime: {value: 0}, uAmp: {value: .1}, uNear: {value: 0}, uPush: {value: 0}, uHit: {value: hitS}};
+    pMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = 'uniform float uTime, uAmp, uNear, uPush;\nuniform vec3 uHit;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        {
+          vec3 b = position;
+          float n = sin(b.x * 3.0 + uTime * 1.1) * sin(b.y * 3.3 + uTime * .8) * sin(b.z * 2.7 + uTime * 1.3);
+          vec3 d = b - uHit; float d2 = dot(d, d);
+          float bump = uPush > .01 ? exp(-d2 / .06) * uPush * (.3 + sin(uTime * 6.0 - d2 * 40.0) * .04) : 0.0;
+          transformed *= 1.0 + n * uAmp + uNear * .06 + bump;
+        }`);
+    };
+    const pts = new THREE.Points(geo, pMat); pts.scale.setScalar(1.22); pts.frustumCulled = false; group.add(pts);
 
     const core = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 32), new THREE.MeshBasicMaterial({color: GOLD, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false}));
     group.add(core);
@@ -66,13 +102,12 @@ export function initOrb({ on, raf, IO, reduce, fine, signal }: Scope): OrbState 
 
     let tx = 0, ty = 0, mx = 0, my = 0, near = 0, nearT = 0;
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9), sph = new THREE.Sphere(new THREE.Vector3(), 1.3);
-    const hit = new THREE.Vector3(), hitL = new THREE.Vector3(), hitS = new THREE.Vector3(0, 0, 1);
+    const hit = new THREE.Vector3(), hitL = new THREE.Vector3();
     let push = 0;
     on(window, 'pointermove', e => {
       tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5;
-      const rr = cvs.getBoundingClientRect();
-      ndc.set((e.clientX - rr.left) / rr.width * 2 - 1, -((e.clientY - rr.top) / rr.height) * 2 + 1);
       const r = cvs.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       const d = Math.hypot(e.clientX - cx, e.clientY - cy) / (r.width * .5);
       nearT = Math.max(0, 1 - d);
     }, {passive: true});
@@ -84,9 +119,11 @@ export function initOrb({ on, raf, IO, reduce, fine, signal }: Scope): OrbState 
     IO(e => { visible = e[0].isIntersecting; }).observe(cvs);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    let lastDraw = -Infinity;
     function frame(t) {
       raf(frame);
-      if (!visible) return;
+      if (!visible || !canDraw(t, lastDraw)) return;
+      lastDraw = t;
       const time = still ? 0 : t * .001;
       mx += (tx - mx) * .04; my += (ty - my) * .04; near += (nearT - near) * .05;
       const amp = .1 + near * .12;
@@ -96,16 +133,7 @@ export function initOrb({ on, raf, IO, reduce, fine, signal }: Scope): OrbState 
       let pushT = 0;
       if (fine && ray.ray.intersectSphere(sph, hit)) { hitL.copy(hit); pts.worldToLocal(hitL); hitL.normalize(); hitS.lerp(hitL, .18).normalize(); pushT = 1; }
       push += (pushT - push) * .07;
-      const hx = hitS.x, hy = hitS.y, hz = hitS.z;
-      for (let i = 0; i < N; i++) {
-        const bx = base[i*3], by = base[i*3+1], bz = base[i*3+2];
-        const n = Math.sin(bx * 3 + time * 1.1) * Math.sin(by * 3.3 + time * .8) * Math.sin(bz * 2.7 + time * 1.3);
-        const dx = bx - hx, dy = by - hy, dz = bz - hz, d2 = dx * dx + dy * dy + dz * dz;
-        const bump = push > .01 ? Math.exp(-d2 / .06) * push * (.3 + Math.sin(time * 6 - d2 * 40) * .04) : 0;
-        const k = 1 + n * amp + near * .06 + bump;
-        pos[i*3] = bx * k; pos[i*3+1] = by * k; pos[i*3+2] = bz * k;
-      }
-      geo.attributes.position.needsUpdate = true;
+      U.uTime.value = time; U.uAmp.value = amp; U.uNear.value = near; U.uPush.value = push;
       pts.rotation.y = time * .12; pts.rotation.x = Math.sin(time * .2) * .15;
       group.rotation.y = mx * .9; group.rotation.x = my * .6;
       rings.forEach((g, i) => {
@@ -133,7 +161,7 @@ export function initBeams({ on, raf, IO, reduce, signal }: Scope): Beam[] {
   if (THREE) document.querySelectorAll('.beam').forEach(cvs => {
     let renderer;
     try { renderer = track(new THREE.WebGLRenderer({canvas: cvs, alpha: true, antialias: true})); } catch (e) { cvs.style.display = 'none'; return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 100); cam.position.z = 9;
     const g = new THREE.Group(); scene.add(g);
     const w = .6, h = 4.3, verts = [], cols = [];
@@ -156,10 +184,16 @@ export function initBeams({ on, raf, IO, reduce, signal }: Scope): Beam[] {
     size(); on(window, 'resize', size);
     const st = {p: 0, vis: false, cvs, g, renderer, scene, cam};
     IO(e => { st.vis = e[0].isIntersecting; }).observe(cvs);
+    // Primer dibujo ya mismo (durante la pantalla de carga): así los shaders se compilan acá y no
+    // la primera vez que el prisma entra en pantalla, que se notaba como un tirón de ~100 ms.
+    renderer.render(scene, cam);
     beams.push(st);
   });
+  let lastDraw = -Infinity;
   if (beams.length) (function beamLoop(t){
     raf(beamLoop);
+    if (!beams.some(b => b.vis) || !canDraw(t, lastDraw)) return;
+    lastDraw = t;
     const time = reduce ? 0 : t * .001;
     beams.forEach(b => {
       if (!b.vis) return;

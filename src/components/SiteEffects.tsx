@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import gsap from "gsap";
 import { createScope } from "@/effects/scope";
 import { initWaves } from "@/effects/waves";
+import { initAurora } from "@/effects/aurora";
+import { initFloors } from "@/effects/floor";
 import { initOrb, initBeams } from "@/effects/scenes3d";
 import { initZoomLayout } from "@/effects/zoom";
 import { initUI } from "@/effects/ui";
@@ -18,6 +20,8 @@ export default function SiteEffects() {
     const ac = new AbortController();
     const scope = createScope(ac.signal);
 
+    initAurora(scope);
+    initFloors(scope);
     initWaves(scope);
     const O = initOrb(scope);
     const beams = initBeams(scope);

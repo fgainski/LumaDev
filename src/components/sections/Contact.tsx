@@ -13,7 +13,7 @@ export default function Contact() {
                 <span><em>tu proyecto?</em></span>
               </span>
             </h2>
-            <p className="cta-sub" data-reveal="">Contanos tu idea. Te mostramos el diseño sin costo y avanzamos solo cuando lo aprobás.</p>
+            <p className="cta-sub" data-reveal="">Contanos tu idea. Si es una web, te mostramos el diseño sin costo y avanzamos solo cuando lo aprobás.</p>
           </div>
           <a className="big-btn magnetic" data-reveal="" href={WA_LINK} target="_blank" rel="noopener" data-wa="">Hablemos<span>↗</span></a>
         </div>

@@ -1,7 +1,7 @@
 export default function Hero() {
   return (
     <section className="hero" id="top">
-      <div className="floor" aria-hidden="true"><i /></div>
+      <div className="floor" data-fade-bottom="" aria-hidden="true"><i /></div>
       <canvas id="waves" aria-hidden="true" />
       <div className="glow" id="glow" aria-hidden="true" />
       <div className="hero-vignette" aria-hidden="true" />
@@ -11,7 +11,7 @@ export default function Hero() {
           <span className="status-av"><span className="dot" aria-hidden="true" />Disponibles para nuevos proyectos</span>
           <span className="status-loc">Buenos Aires{" "}<i aria-hidden="true" />{" "}<span className="time" id="baTime">--:--</span></span>
         </div>
-        <p className="label hero-label">Diseño y desarrollo web</p>
+        <p className="label hero-label">Marca · Web · IA</p>
         <h1 className="hero-title">
           <span className="line">
             <span>Hacé{" "}<em>realidad</em></span>
@@ -19,7 +19,7 @@ export default function Hero() {
           <span className="line"><span>tu marca.</span></span>
         </h1>
         <div className="hero-bottom">
-          <p className="hero-sub">Webs con{" "}<strong>movimiento</strong>{" "}para emprendimientos y pymes que no quieren verse como todas.</p>
+          <p className="hero-sub">Marca, webs con{" "}<strong>movimiento</strong>{" "}y herramientas que trabajan por vos, para emprendimientos y pymes que no quieren verse como todas.</p>
           <div className="hero-ctas">
             <a href="#contacto" className="btn btn-solid magnetic">Empezá tu proyecto{" "}<span className="arr">→</span></a>
             <a href="#servicios" className="btn btn-ghost magnetic">Ver servicios</a>

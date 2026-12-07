@@ -10,11 +10,15 @@ html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* que nada se salga por los costados: si algo se pasa del ancho, el celular agranda la pantalla y lo fijo (menú, Luma) queda corrido */
+html,body{overflow-x:clip}
 ::selection{background:var(--gold);color:var(--bg)}
 a{color:inherit;text-decoration:none}
 ul,ol{list-style:none}
 em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);padding-right:.04em}
-.hero-title em,.h2 em,.cta-title em,.logo em,.manifest-text em,.loader-word .g{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s ease-in-out infinite alternate}
+.hero-title em,.h2 em,.cta-title em,.logo em,.manifest-text em,.loader-word .g{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate}
+/* shimmer en pasos (160 en 8 s = 20 por segundo): Firefox repinta este texto en la CPU en cada cambio,
+   y a 144 Hz eso solo restaba ~25 fps. El degradé se mueve tan despacio que los pasos no se notan. */
 @keyframes shimmer{to{background-position:100% 0}}
 .wrap{width:min(1280px,100% - 48px);margin-inline:auto}
 .label{display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:400}
@@ -25,20 +29,13 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 
 /* aurora */
 .aurora{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-.aurora i{position:absolute;border-radius:50%;will-change:transform}
-.aurora .a1{width:70vw;height:70vw;left:-18vw;top:-28vw;background:radial-gradient(circle,rgba(99,102,241,.42),rgba(99,102,241,0) 62%);animation:au1 24s ease-in-out infinite alternate}
-.aurora .a2{width:60vw;height:60vw;right:-20vw;top:5vh;background:radial-gradient(circle,rgba(20,184,166,.32),rgba(20,184,166,0) 62%);animation:au2 28s ease-in-out infinite alternate}
-.aurora .a3{width:58vw;height:58vw;left:18vw;bottom:-32vw;background:radial-gradient(circle,rgba(56,189,248,.3),rgba(56,189,248,0) 62%);animation:au3 32s ease-in-out infinite alternate}
-.aurora .a4{width:40vw;height:40vw;left:40vw;top:20vh;background:radial-gradient(circle,rgba(59,130,246,.22),rgba(59,130,246,0) 62%);animation:au1 36s ease-in-out -10s infinite alternate-reverse}
-@keyframes au1{0%{transform:translate(0,0) scale(1)}50%{transform:translate(14vw,10vh) scale(1.15)}100%{transform:translate(4vw,22vh) scale(.95)}}
-@keyframes au2{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-16vw,14vh) scale(1.2)}100%{transform:translate(-6vw,-6vh) scale(1)}}
-@keyframes au3{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-12vw,-14vh) scale(1.1)}100%{transform:translate(10vw,-4vh) scale(1.2)}}
+.aurora canvas{display:block;width:100%;height:100%}
 
-/* grano */
-.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:95;opacity:.06;
+/* grano: textura de ruido fija. effects/aurora.ts la reemplaza por una imagen generada una vez
+   (más barata de dibujar que el SVG con feTurbulence); el SVG queda como respaldo. */
+.grain{position:fixed;inset:0;pointer-events:none;z-index:95;opacity:.06;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation:grain 1.2s steps(6) infinite}
-@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+}
 
 /* loader */
 .loader{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;clip-path:inset(0 0 0 0)}
@@ -64,6 +61,17 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .nav.hidden{transform:translateY(-100%)}
 .logo{display:flex;align-items:baseline;font-family:var(--serif);font-style:italic;font-weight:400;font-size:30px;line-height:1;letter-spacing:0;color:var(--ink)}
 .logo em{font-size:inherit;padding:0 .04em 0 0;color:var(--gold)}
+/* logo "Luna": media luna con un punto de luz + "luma" en serif y "dev" en sans. Se usa en nav, loader y footer. */
+.mark{display:block;flex:none;overflow:visible}
+.mark-dot{filter:drop-shadow(0 0 1.6px rgba(94,234,212,.85))}
+.logo .mark{align-self:center;width:.92em;height:.92em;margin:0 .3em 0 0;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+.logo:hover .mark{transform:rotate(-18deg)}
+.logo-dev{font-family:var(--sans);font-style:normal;font-weight:300;font-size:.56em;letter-spacing:.02em;margin-left:.14em;background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate}
+.loader-word,.footer-word{align-items:baseline}
+.loader-word .s,.footer-word .s{font-family:var(--sans);font-style:normal;font-weight:300;font-size:.56em;letter-spacing:.02em}
+.loader-word span:not(.s)+.s,.footer-word span:not(.s)+.s{margin-left:.1em}
+.loader-word .lw-mark{align-self:center;width:.78em;height:.78em;margin-right:.24em}
+.lw-mark .mark{width:100%;height:100%}
 .nav-links{display:flex;gap:36px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .nav-links a{position:relative;transition:color .3s}
 .nav-links a::after{content:'';position:absolute;left:0;bottom:-4px;width:100%;height:1px;background:var(--gold);transform:scaleX(0);transform-origin:right;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
@@ -84,8 +92,11 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 72px;overflow:hidden}
 #waves{position:absolute;inset:0;width:100%;height:100%;opacity:.7}
 .orb{position:absolute;z-index:1;top:50%;right:calc(var(--pad) - 7vw);width:min(60vw,900px);height:min(60vw,900px);margin-top:calc(min(60vw,900px) * -.56);pointer-events:none}
-.glow{position:absolute;left:0;top:0;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,.16) 0%,rgba(129,140,248,0) 60%);pointer-events:none}
-.hero-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(7,8,15,.7) 95%);pointer-events:none}
+.glow{position:absolute;left:0;top:0;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,.16) 0%,rgba(129,140,248,0) 60%);pointer-events:none;will-change:transform}
+/* la viñeta se apaga hacia abajo: si no, el hero termina en una franja más oscura que corta contra el capítulo.
+   will-change: capa propia, así Firefox no recalcula la máscara en cada cuadro (sin esto: ~-30 fps a 144 Hz) */
+.hero-vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,transparent 40%,rgba(7,8,15,.7) 95%);pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent);will-change:transform}
 .hero-content{position:relative;z-index:2}
 .hero-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px;margin-bottom:64px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:400}
 .status-av{display:flex;align-items:center;gap:12px;color:var(--ink)}
@@ -97,7 +108,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .status-loc .time{color:var(--ink);font-variant-numeric:tabular-nums}
 .blink{animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-.hero-title{font-size:clamp(58px,11.5vw,176px);line-height:.92;letter-spacing:-.045em;font-weight:300;margin:28px 0 48px}
+.hero-title{font-size:clamp(58px,11.5vw,176px);line-height:.92;letter-spacing:-.045em;font-weight:300;margin:28px 0 48px;will-change:transform,opacity}
 .hero-bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:32px}
 .hero-sub{max-width:440px;font-size:clamp(17px,1.4vw,20px);color:var(--muted)}
 .hero-sub strong{color:var(--ink);font-weight:400}
@@ -119,8 +130,13 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
   -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 55%);mask-image:linear-gradient(to bottom,transparent 0%,#000 55%)}
 .floor i{position:absolute;left:0;right:0;bottom:0;height:260%;transform-origin:50% 100%;transform:rotateX(74deg);
   background-image:linear-gradient(rgba(165,180,252,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(165,180,252,.28) 1px,transparent 1px);
-  background-size:64px 64px;animation:floor 3s linear infinite}
-@keyframes floor{to{background-position:0 64px}}
+  background-size:64px 64px;animation:floor 3s linear infinite;will-change:transform}
+/* se anima con transform (no con background-position) para no repintar el piso en cada cuadro */
+@keyframes floor{from{transform:rotateX(74deg) translateY(0)}to{transform:rotateX(74deg) translateY(64px)}}
+/* con JS, effects/floor.ts dibuja la grilla en un canvas (mucho más liviano) y el plano 3D queda de respaldo */
+.floor canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.floor:not(.cv) canvas,.floor.cv i{display:none}
+.floor.cv{-webkit-mask-image:none;mask-image:none}
 
 /* ---------- regla inferior del hero (estilo Lusion) ---------- */
 .hero-rule{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:26px;display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
@@ -135,10 +151,16 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .chapter .floor{height:48%}
 .chapter-title{position:relative;z-index:1;text-align:center;font-size:clamp(64px,15.5vw,250px);line-height:.88;letter-spacing:-.055em;font-weight:300;text-shadow:0 0 60px rgba(129,140,248,.25)}
 .chapter-title .cl{display:block;overflow:hidden;padding-bottom:.04em}
-.chapter-title .cl>span{display:inline-block}
-.chapter-title em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s ease-in-out infinite alternate;text-shadow:none;padding-right:.06em}
+/* capa propia por línea: así el brillo animado de "brilla." no obliga a redibujar el text-shadow de 60px en cada cuadro */
+.chapter-title .cl>span{display:inline-block;will-change:transform}
+.chapter-title em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate;text-shadow:none;padding-right:.06em}
 .chapter-head{position:relative}
-.beam{position:absolute;left:50%;top:50%;width:min(40vw,580px);height:min(40vw,580px);transform:translate(-50%,-50%);z-index:2;pointer-events:none;mix-blend-mode:screen}
+/* línea que baja desde "Scrolleá para explorar" hasta el título; se dibuja con el scroll (effects/motion.ts) */
+.chapter-bridge{position:absolute;left:50%;top:0;width:1px;height:24vh;margin-left:-.5px;pointer-events:none;z-index:1}
+.chapter-bridge i{display:block;width:100%;height:100%;background:linear-gradient(var(--gold),rgba(129,140,248,0));transform-origin:top;transform:scaleY(0);will-change:transform}
+.beam{position:absolute;left:50%;top:50%;width:min(40vw,580px);height:min(40vw,580px);transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+/* sin mix-blend-mode: el prisma ya se dibuja con mezcla aditiva sobre fondo transparente, así que se ve casi igual,
+   y "screen" obligaba a Firefox a redibujar y mezclar toda la sección en cada cuadro */
 .beam-glow{position:absolute;left:50%;top:40%;width:60vw;height:60vw;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.10),transparent 60%);z-index:-1;pointer-events:none}
 .chapter-foot{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;margin-top:56px}
 .chapter-foot p{max-width:520px;color:var(--muted);font-size:clamp(16px,1.3vw,19px)}
@@ -149,7 +171,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .stat+.stat{padding-left:24px;border-left:1px solid var(--line)}
 .stat b{display:block;font-weight:300;font-size:clamp(40px,4.6vw,72px);line-height:1;letter-spacing:-.04em}
 .stat b sup{font-size:.45em;vertical-align:top;margin-left:.06em;color:var(--gold)}
-.stat>span{display:block;margin-top:14px;font-size:13px;color:var(--muted);max-width:200px;line-height:1.5}
+.stat>span{display:block;margin-top:16px;font-size:16px;color:var(--muted);max-width:250px;line-height:1.5}
 
 /* ---------- arco (estilo Lusion) ---------- */
 .manifest{position:relative}
@@ -168,13 +190,6 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 }
 
 
-/* marquee */
-.marquee{padding:44px 0;border-block:1px solid var(--line);overflow:hidden;white-space:nowrap}
-.marquee-track{display:flex;width:max-content}
-.mq-group{display:flex;align-items:center;gap:48px;padding-right:48px;font-size:clamp(42px,7vw,112px);letter-spacing:-.03em;line-height:1.05}
-.mq-group .st{font-size:.35em;color:var(--gold)}
-.mq-group .out{color:transparent;-webkit-text-stroke:1px rgba(238,240,255,.45)}
-
 /* manifiesto */
 .manifest{padding:var(--sec) 0 calc(var(--sec) * .5)}
 .manifest-text{font-size:clamp(28px,3.6vw,54px);line-height:1.22;letter-spacing:-.02em;margin-top:40px;max-width:1100px}
@@ -188,6 +203,13 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .services-pin{min-height:100vh;display:flex;flex-direction:column;justify-content:center;gap:44px;padding:110px 0 50px}
 .services-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
 .services-note{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.services-sub{margin-top:14px;color:var(--muted);font-size:clamp(16px,1.3vw,19px)}
+.card-id{display:flex;align-items:center;gap:12px}
+.services-extra{display:flex;align-items:center;gap:18px;padding-top:22px;border-top:1px solid var(--line)}
+.se-plus{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid rgba(129,140,248,.45);display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:16px;line-height:1}
+.services-extra p{color:var(--muted);font-size:15px}
+.services-extra b{color:var(--ink);font-weight:400;margin-right:12px}
+.card-tag{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding:5px 10px;border:1px solid var(--line);border-radius:100px;line-height:1}
 .h-track{display:flex;gap:24px;padding-inline:var(--pad);width:100%}
 .card{position:relative;flex:0 0 min(430px,82vw);padding:32px 34px 30px;border:1px solid var(--line);border-radius:22px;background:var(--bg2);display:flex;flex-direction:column;overflow:hidden;transition:border-color .5s,transform .5s cubic-bezier(.2,.8,.2,1)}
 .card::before{content:'';position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(129,140,248,.16),transparent 60%);opacity:0;transition:opacity .5s;pointer-events:none}
@@ -232,7 +254,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .process-head p.note{margin-top:28px;color:var(--muted);max-width:380px}
 .steps{position:relative;padding-left:48px}
 .steps-line{position:absolute;left:0;top:10px;bottom:10px;width:1px;background:var(--line)}
-.steps-line i{position:absolute;inset:0;background:var(--gold);transform-origin:top;transform:scaleY(0)}
+.steps-line i{position:absolute;inset:0;background:var(--gold);transform-origin:top;transform:scaleY(0);will-change:transform}
 .step{display:grid;grid-template-columns:72px 1fr;gap:16px;padding:44px 0;border-bottom:1px solid var(--line);opacity:.35;transition:opacity .6s}
 .step:first-of-type{padding-top:0}
 .step:last-of-type{padding-bottom:0;border-bottom:0}
@@ -541,7 +563,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 }
 @media (max-width:560px){.inc-grid li{padding:26px 18px 30px}.inc-grid h3{font-size:17px;margin-top:20px}.inc-grid p{font-size:14px}}
 @media (prefers-reduced-motion:reduce){
-.wa-ring,  .aurora i,.grain,.badge svg,.scroll-hint i,.card-visual *,.ps3 .pc span,.dot::after,.blink,.bub,.c1 .badge2::before,.c2 .p1,.c2 .p2,.c2 .strip span,.c3 .cube span{animation:none}
+.wa-ring,.badge svg,.scroll-hint i,.card-visual *,.ps3 .pc span,.dot::after,.blink,.bub,.c1 .badge2::before,.c2 .p1,.c2 .p2,.c2 .strip span,.c3 .cube span{animation:none}
 }
 /* ---------- capítulo código (estilo Lusion) ---------- */
 .chapter-code{position:relative;min-height:100vh;display:flex;align-items:center;padding:var(--sec) 0;overflow:hidden}
@@ -552,9 +574,11 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .code-title{font-size:clamp(56px,8.2vw,132px);line-height:.9;letter-spacing:-.05em;font-weight:300}
 .code-title .cl{display:block;overflow:hidden;padding-bottom:.05em}
 .code-title .cl>span{display:inline-block}
-.code-title em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s ease-in-out infinite alternate;padding-right:.06em}
+.code-title em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate;padding-right:.06em}
 .code-copy p{margin:34px 0 28px;color:var(--muted);max-width:400px;font-size:clamp(16px,1.3vw,19px)}
-.frame{position:relative;border:1px solid var(--line);border-radius:22px;background:rgba(14,16,32,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 50px 140px -50px rgba(94,234,212,.35)}
+/* sin backdrop-filter: detrás está la aurora animada, y el blur se recalculaba en cada cuadro mientras la sección está fija.
+   Con el fondo un poco más opaco se ve prácticamente igual. */
+.frame{position:relative;border:1px solid var(--line);border-radius:22px;background:rgba(14,16,32,.9);box-shadow:0 50px 140px -50px rgba(94,234,212,.35)}
 .fc{position:absolute;font-size:16px;line-height:1;color:var(--ink);opacity:.45}
 .fc.tl{left:-26px;top:-26px}.fc.tr{right:-26px;top:-26px}.fc.bl{left:-26px;bottom:-26px}.fc.br{right:-26px;bottom:-26px}
 .frame-bar{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
@@ -652,7 +676,7 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 @keyframes zdrift{to{transform:translate(8vw,6vh) scale(1.15)}}
 .zoom-svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 .zoom-cover{fill:var(--bg)}
-#zText{font-family:'Inter Tight',sans-serif;font-weight:800;letter-spacing:-.045em}
+#zText,.zoom-measure{font-family:'Inter Tight',sans-serif;font-weight:800;letter-spacing:-.045em}
 .zoom-hint{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
 .zoom-hint i{width:1px;height:42px;background:linear-gradient(var(--gold),transparent);animation:drip 2s ease-in-out infinite;transform-origin:top}
 
@@ -741,14 +765,15 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 .luma{position:fixed;right:30px;top:0;z-index:65;pointer-events:none;opacity:0;will-change:transform}
 .luma.on{opacity:1;transition:opacity .8s}
 .luma.off{display:none}
-.luma-bot{pointer-events:auto;display:block;width:78px;height:98px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 60%}
+/* appearance:none: con el estilo nativo de botón, Firefox lo repintaba en la CPU en cada cuadro */
+.luma-bot{pointer-events:auto;display:block;width:78px;height:98px;padding:0;border:0;background:none;cursor:pointer;transform-origin:50% 60%;-webkit-appearance:none;appearance:none}
 .luma-bot svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 12px 24px rgba(94,234,212,.25))}
 .lb-flame{transform-origin:40px 74px;animation:lbflame .14s ease-in-out infinite alternate}
 @keyframes lbflame{to{opacity:.75}}
 .lb-tip{animation:lbtip 2.4s ease-in-out infinite}
 @keyframes lbtip{50%{fill:#A5B4FC;r:3.4}}
 .lb-ant{transform-origin:40px 21px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
-.lb-eyes{transition:transform .25s ease-out}
+/* .lb-eyes: el suavizado lo hace Luma.tsx en su loop (una transición CSS se reiniciaba en cada cuadro) */
 .lb-eye{transform-box:fill-box;transform-origin:center}
 .lb-eye.blink{animation:lbblink .18s ease-in-out}
 @keyframes lbblink{50%{transform:scaleY(.1)}}
@@ -767,8 +792,8 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 @media (max-width:760px){
   .luma{right:16px}
   .luma-bot{width:58px;height:73px}
-  .luma-bubble{max-width:210px;font-size:13px;top:auto;right:0;bottom:calc(100% + 4px);border-radius:16px 16px 4px 16px}
-  .luma-menu{top:auto;bottom:calc(100% + 6px);right:0}
+  .luma-bubble{max-width:210px;font-size:13px;top:16px;right:calc(100% + 6px);bottom:auto;border-radius:16px 4px 16px 16px;transform-origin:right top}
+  .luma-menu{top:-6px;bottom:auto;right:calc(100% + 8px)}
   .luma-menu{width:210px}
 }
 @media (prefers-reduced-motion:reduce){.lb-flame,.lb-tip{animation:none}}
@@ -782,4 +807,4 @@ em{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--gold);
 
 .chapter-foot p.chapter-manifest{max-width:820px;color:var(--ink);font-size:clamp(20px,2.1vw,30px);line-height:1.35;letter-spacing:-.015em}
 .chapter-manifest .w{display:inline-block}
-.chapter-manifest em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s ease-in-out infinite alternate}
+.chapter-manifest em{background:var(--aurora);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 8s steps(160) infinite alternate}

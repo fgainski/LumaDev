@@ -5,25 +5,34 @@ import { zoomState } from "@/lib/bus";
 import type { Scope } from "./scope";
 
 /** Zoom a través de "TU MARCA": arma el texto y calcula el punto de entrada (el palo de la T). */
-export function initZoomLayout({ on }: Scope) {
+export function initZoomLayout({ on, signal }: Scope) {
   let zoom = null;
   /* ---------- zoom a través de "TU MARCA" ---------- */
   const zText = document.getElementById('zText'), zG = document.getElementById('zG'), zStem = document.getElementById('zStem');
   if (zText) {
-    const zSec = document.querySelector('.zoom'), zScene = zSec.querySelector('.zoom-scene'), zHint = zSec.querySelector('.zoom-hint');
+    const zSec = document.querySelector('.zoom'), zScene = zSec.querySelector('.zoom-scene'), zHint = zSec.querySelector('.zoom-hint'), zCover = zSec.querySelector('.zoom-cover');
     const Z = {p: 0, fx: 0, fy: 0, cx: 0, cy: 0};
+    // Firefox no mide (getBBox) elementos dentro de una <mask>, porque no se dibujan por sí mismos.
+    // Medimos sobre una copia invisible del texto, fuera de la máscara, y copiamos el resultado.
+    const zM = zText.cloneNode(true);
+    zM.removeAttribute('id'); zM.setAttribute('class', 'zoom-measure'); zM.setAttribute('opacity', '0'); zM.setAttribute('aria-hidden', 'true');
+    zSec.querySelector('.zoom-svg').appendChild(zM);
+    signal.addEventListener('abort', () => zM.remove(), {once: true});
     const layoutZ = () => {
       const W = zSec.clientWidth, H = zSec.clientHeight;
-      zText.setAttribute('font-size', 100); zG.setAttribute('transform', '');
-      const bb = zText.getBBox();
-      const fs = Math.min(100 * (W * .9) / bb.width, H * .42);
-      zText.setAttribute('font-size', fs);
-      const b2 = zText.getBBox();
-      zText.setAttribute('x', W / 2 - (b2.x + b2.width / 2 - +zText.getAttribute('x')));
-      zText.setAttribute('y', H / 2 - (b2.y + b2.height / 2 - +zText.getAttribute('y')));
+      zM.setAttribute('font-size', 100); zM.setAttribute('x', 0); zM.setAttribute('y', 0); zG.setAttribute('transform', '');
+      const bb = zM.getBBox();
+      if (!bb.width) return; // todavía sin medidas (p. ej. sección oculta): se reintenta al cargar la fuente o redimensionar
+      // en celular la palabra ocupa un poco menos de ancho, así no arranca pegada a los bordes
+      const fs = Math.min(100 * (W * (W < 900 ? .8 : .9)) / bb.width, H * .42);
+      zM.setAttribute('font-size', fs);
+      const b2 = zM.getBBox();
+      zM.setAttribute('x', W / 2 - (b2.x + b2.width / 2));
+      zM.setAttribute('y', H / 2 - (b2.y + b2.height / 2));
+      for (const a of ['font-size', 'x', 'y']) zText.setAttribute(a, zM.getAttribute(a));
       // foco: el centro del palo de la "T"
       // medimos el palo de la "T" dibujándola en un canvas
-      const st = zText.getStartPositionOfChar(0), x0 = st.x, base = st.y;
+      const st = zM.getStartPositionOfChar(0), x0 = st.x, base = st.y;
       const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
       const font = `800 ${fs}px "Inter Tight", sans-serif`;
       ctx.font = font;
@@ -39,6 +48,9 @@ export function initZoomLayout({ on }: Scope) {
       Z.fy = base - A * .38;
       Z.cx = W / 2; Z.cy = H / 2;
       drawZ();
+      // Chrome no siempre repinta una máscara cuando cambia su contenido (p. ej. al llegar la fuente):
+      // reenganchar la máscara fuerza a que el texto se recorte de nuevo.
+      if (zCover) { zCover.removeAttribute('mask'); zCover.getBoundingClientRect(); zCover.setAttribute('mask', 'url(#zMask)'); }
     };
     const drawZ = () => {
       zoomState.p = Z.p;
@@ -47,7 +59,14 @@ export function initZoomLayout({ on }: Scope) {
       const px = Z.fx + (Z.cx - Z.fx) * em, py = Z.fy + (Z.cy - Z.fy) * em;
       zG.setAttribute('transform', `translate(${px} ${py}) scale(${sc}) translate(${-Z.fx} ${-Z.fy})`);
     };
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { layoutZ(); if (ScrollTrigger) ScrollTrigger.refresh(); });
+    // La fuente (Inter Tight 800, de @fontsource) se descarga recién cuando algo la usa, así que
+    // `document.fonts.ready` puede resolverse antes de que exista y el texto se mediría con la
+    // fuente de reserva (descentrado). Pedimos esa fuente explícitamente y volvemos a medir al llegar.
+    const relayout = () => { if (!signal.aborted) { layoutZ(); ScrollTrigger.refresh(); } };
+    if (document.fonts) {
+      document.fonts.load('800 100px "Inter Tight"', 'TU MARCA').then(relayout, relayout);
+      on(document.fonts, 'loadingdone', () => { if (!signal.aborted) layoutZ(); });
+    }
     on(window, 'resize', layoutZ);
     layoutZ();
     zoom = {Z, drawZ, zSec, zScene, zHint};

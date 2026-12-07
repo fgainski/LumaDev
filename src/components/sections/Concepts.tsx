@@ -5,7 +5,6 @@ export default function Concepts() {
         <div>
           <h2 className="h2" data-reveal="">Así se puede ver{" "}<em>tu marca.</em></h2>
         </div>
-        <p className="note" data-reveal="">Proyectos conceptuales que muestran el estilo del estudio en distintos rubros. Seguí scrolleando y cada web se recorre sola, en computadora y en celular.</p>
       </div>
       <article className="concept">
         <div className="mock-wrap">
